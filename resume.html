@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruchika Polasa - Resume</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+    }
+
+    body{
+        font-family: Inter, Arial, sans-serif;
+        background:#f7f9fc;
+        color:#2d3748;
+        line-height:1.6;
+    }
+
+    .container{
+        max-width:1000px;
+        margin:40px auto;
+        background:#fff;
+        padding:40px;
+        border-radius:16px;
+        box-shadow:0 10px 30px rgba(0,0,0,0.08);
+    }
+
+    .header{
+        display:flex;
+        justify-content:space-between;
+        align-items:flex-start;
+        border-bottom:2px solid #edf2f7;
+        padding-bottom:24px;
+        margin-bottom:30px;
+    }
+
+    .name h1{
+        font-size:38px;
+        color:#1a202c;
+        margin-bottom:5px;
+    }
+
+    .name h2{
+        font-size:18px;
+        color:#4a5568;
+        font-weight:500;
+    }
+
+    .contact{
+        text-align:right;
+        font-size:14px;
+        color:#4a5568;
+    }
+
+    .section{
+        margin-bottom:28px;
+    }
+
+    .section-title{
+        font-size:16px;
+        text-transform:uppercase;
+        letter-spacing:1px;
+        color:#2563eb;
+        margin-bottom:12px;
+        font-weight:700;
+    }
+
+    .summary{
+        color:#4a5568;
+    }
+
+    .experience-item,
+    .education-item{
+        margin-bottom:18px;
+    }
+
+    .role{
+        font-weight:700;
+        font-size:17px;
+        color:#1a202c;
+    }
+
+    .company{
+        color:#2563eb;
+        font-weight:600;
+    }
+
+    .duration{
+        font-size:14px;
+        color:#718096;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:30px;
+    }
+
+    .skills-list,
+    .cert-list,
+    .lang-list{
+        list-style:none;
+    }
+
+    .skills-list li,
+    .cert-list li,
+    .lang-list li{
+        margin-bottom:8px;
+        color:#4a5568;
+    }
+
+    @media(max-width:768px){
+        .header{
+            flex-direction:column;
+            gap:20px;
+        }
+
+        .contact{
+            text-align:left;
+        }
+
+        .grid{
+            grid-template-columns:1fr;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="name">
+            <h1>Ruchika Polasa</h1>
+            <h2>Business Analyst | UPI | FinTech</h2>
+        </div>
+
+        <div class="contact">
+            <div>Navi Mumbai, Maharashtra, India</div>
+            <div>ruchikapolasa1031.rp@gmail.com</div>
+            <div>LinkedIn Profile</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Professional Summary</div>
+        <p class="summary">
+            Product-driven professional with 2.5 years of experience in FinTech (NPST).
+            Adept at translating and solving business requirements into actionable user stories.
+            Experienced in conducting market research to identify unique value propositions
+            and competitive gaps through effective team collaboration.
+        </p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Experience</div>
+
+        <div class="experience-item">
+            <div class="role">Business-Research Analyst</div>
+            <div class="company">NPST Solutions</div>
+            <div class="duration">December 2022 – May 2025 (2 Years 6 Months)</div>
+        </div>
+
+        <div class="experience-item">
+            <div class="role">Cloud & Infra Operations</div>
+            <div class="company">Larsen & Toubro Infotech Ltd (LTI)</div>
+            <div class="duration">December 2018 – November 2022 (4 Years)</div>
+            <div class="duration">Airoli, Navi Mumbai</div>
+        </div>
+    </div>
+
+    <div class="grid">
+
+        <div>
+
+            <div class="section">
+                <div class="section-title">Education</div>
+
+                <div class="education-item">
+                    <strong>Great Learning</strong><br>
+                    Postgraduate Degree, Data Science and Engineering<br>
+                    <span class="duration">August 2021 – June 2022</span>
+                </div>
+
+                <div class="education-item">
+                    <strong>Vidyalankar School of Information Technology</strong><br>
+                    Bachelor's Degree, Information Technology<br>
+                    <span class="duration">2015 – 2018</span>
+                </div>
+
+                <div class="education-item">
+                    <strong>SIES College of Arts, Science & Commerce</strong><br>
+                    HSC, Biology/Biological Sciences, General<br>
+                    <span class="duration">July 2013 – May 2015</span>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div>
+
+            <div class="section">
+                <div class="section-title">Top Skills</div>
+                <ul class="skills-list">
+                    <li>Microsoft Office</li>
+                    <li>Microsoft Excel</li>
+                    <li>Leadership</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Certifications</div>
+                <ul class="cert-list">
+                    <li>Data Science and Engineering</li>
+                    <li>Microsoft Certified Azure Fundamentals (AZ-900)</li>
+                    <li>AWS Solutions Training for Partners</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Languages</div>
+                <ul class="lang-list">
+                    <li>Telugu (Native or Bilingual)</li>
+                    <li>Hindi (Professional Working)</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
