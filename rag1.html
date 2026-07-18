@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG Workflow Simulator</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,Arial,sans-serif;
+}
+
+body{
+background:#f4f7fb;
+padding:30px;
+color:#333;
+}
+
+h1{
+text-align:center;
+margin-bottom:10px;
+}
+
+.subtitle{
+text-align:center;
+color:#666;
+margin-bottom:25px;
+}
+
+.container{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+.panel{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.08);
+}
+
+h2{
+margin-bottom:12px;
+font-size:20px;
+}
+
+textarea{
+width:100%;
+height:180px;
+padding:12px;
+border-radius:8px;
+border:1px solid #ccc;
+resize:none;
+font-size:14px;
+}
+
+input{
+width:100%;
+padding:12px;
+border-radius:8px;
+border:1px solid #ccc;
+font-size:15px;
+margin-top:10px;
+}
+
+button{
+margin-top:15px;
+padding:12px 25px;
+background:#0b6efd;
+border:none;
+color:white;
+font-size:16px;
+border-radius:8px;
+cursor:pointer;
+}
+
+button:hover{
+background:#0856c5;
+}
+
+.step{
+padding:14px;
+margin-bottom:12px;
+border-left:6px solid #d0d0d0;
+background:#fafafa;
+transition:.4s;
+}
+
+.active{
+background:#dff4ff;
+border-left-color:#0b6efd;
+transform:scale(1.02);
+}
+
+.done{
+background:#d9ffe2;
+border-left-color:#2ea043;
+}
+
+.chunk{
+background:#ececec;
+padding:10px;
+margin:6px 0;
+border-radius:8px;
+transition:.4s;
+}
+
+.selected{
+background:#ffe58b;
+}
+
+.embedding{
+font-family:monospace;
+background:#111;
+color:#54ff54;
+padding:8px;
+border-radius:6px;
+margin:5px 0;
+font-size:12px;
+}
+
+.answer{
+background:#f7f7ff;
+padding:15px;
+border-radius:10px;
+border-left:5px solid #4f46e5;
+margin-top:10px;
+min-height:120px;
+}
+
+.progress{
+height:10px;
+background:#ddd;
+border-radius:20px;
+overflow:hidden;
+margin-bottom:20px;
+}
+
+.bar{
+height:100%;
+width:0%;
+background:linear-gradient(90deg,#0b6efd,#2ea043);
+transition:1s;
+}
+
+.small{
+font-size:13px;
+color:#666;
+margin-top:4px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Retrieval-Augmented Generation (RAG) Simulator</h1>
+<div class="subtitle">
+Interactive visualization of how a RAG pipeline works.
+</div>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div class="container">
+
+<div class="panel">
+
+<h2>Knowledge Base</h2>
+
+<textarea id="knowledge">
+Artificial Intelligence enables machines to learn from data.
+
+RAG stands for Retrieval-Augmented Generation.
+
+Vector databases store embeddings for semantic search.
+
+Embeddings convert text into numerical vectors.
+
+Large Language Models generate answers from prompts.
+
+Semantic search retrieves information based on meaning rather than keywords.
+
+GitHub Pages can host static HTML websites for free.
+</textarea>
+
+<input id="query" placeholder="Ask something..." value="How does RAG retrieve relevant information?">
+
+<button onclick="startSimulation()">Run RAG Simulation</button>
+
+<div class="answer" id="answer">
+
+Waiting for simulation...
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Pipeline</h2>
+
+<div class="step" id="s1">
+<b>Step 1</b><br>
+Chunk the Knowledge Base
+<div id="chunks"></div>
+</div>
+
+<div class="step" id="s2">
+<b>Step 2</b><br>
+Convert chunks into embeddings and store in Vector DB
+<div id="vectors"></div>
+</div>
+
+<div class="step" id="s3">
+<b>Step 3</b><br>
+Convert user query into embedding
+<div id="queryVector"></div>
+</div>
+
+<div class="step" id="s4">
+<b>Step 4</b><br>
+Retrieve most semantically similar chunks
+<div id="retrieved"></div>
+</div>
+
+<div class="step" id="s5">
+<b>Step 5</b><br>
+Provide retrieved chunks + user query to LLM
+<div id="context"></div>
+</div>
+
+<div class="step" id="s6">
+<b>Step 6</b><br>
+LLM generates final answer
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function sleep(ms){
+return new Promise(r=>setTimeout(r,ms));
+}
+
+function randomVector(){
+
+let arr=[];
+
+for(let i=0;i<8;i++){
+
+arr.push(Math.random().toFixed(2));
+
+}
+
+return "["+arr.join(", ")+"]";
+
+}
+
+async function startSimulation(){
+
+document.getElementById("answer").innerHTML="Running simulation...";
+
+document.getElementById("chunks").innerHTML="";
+document.getElementById("vectors").innerHTML="";
+document.getElementById("queryVector").innerHTML="";
+document.getElementById("retrieved").innerHTML="";
+document.getElementById("context").innerHTML="";
+
+const steps=[1,2,3,4,5,6];
+
+steps.forEach(i=>{
+document.getElementById("s"+i).className="step";
+});
+
+const kb=document.getElementById("knowledge").value;
+
+const query=document.getElementById("query").value.toLowerCase();
+
+const chunks=kb.split(/\n+/);
+
+function activate(step){
+
+document.getElementById("bar").style.width=(step*16.6)+"%";
+
+document.getElementById("s"+step).classList.add("active");
+
+}
+
+function done(step){
+
+document.getElementById("s"+step).classList.remove("active");
+
+document.getElementById("s"+step).classList.add("done");
+
+}
+
+/////////////////////////////
+
+activate(1);
+
+await sleep(900);
+
+chunks.forEach(c=>{
+
+document.getElementById("chunks").innerHTML+=
+"<div class='chunk'>"+c+"</div>";
+
+});
+
+done(1);
+
+/////////////////////////////
+
+activate(2);
+
+await sleep(900);
+
+chunks.forEach(c=>{
+
+document.getElementById("vectors").innerHTML+=
+"<div class='embedding'>"+randomVector()+"</div>";
+
+});
+
+done(2);
+
+/////////////////////////////
+
+activate(3);
+
+await sleep(900);
+
+document.getElementById("queryVector").innerHTML=
+"<div class='embedding'>"+randomVector()+"</div>";
+
+done(3);
+
+/////////////////////////////
+
+activate(4);
+
+await sleep(900);
+
+const keywords=query.split(" ");
+
+let scores=[];
+
+chunks.forEach(chunk=>{
+
+let score=0;
+
+keywords.forEach(word=>{
+
+if(chunk.toLowerCase().includes(word)) score++;
+
+});
+
+scores.push({chunk,score});
+
+});
+
+scores.sort((a,b)=>b.score-a.score);
+
+const retrieved=scores.slice(0,2);
+
+retrieved.forEach(r=>{
+
+document.getElementById("retrieved").innerHTML+=
+"<div class='chunk selected'>"+r.chunk+"</div>";
+
+});
+
+done(4);
+
+/////////////////////////////
+
+activate(5);
+
+await sleep(1000);
+
+document.getElementById("context").innerHTML=
+"<b>User Query:</b><br>"+query+
+"<br><br><b>Retrieved Context:</b><br>"+
+retrieved.map(r=>r.chunk).join("<br><br>");
+
+done(5);
+
+/////////////////////////////
+
+activate(6);
+
+await sleep(1200);
+
+document.getElementById("answer").innerHTML=
+"<b>Final Answer</b><br><br>"+
+"Using the retrieved knowledge, the LLM understands the user's intent and generates a response grounded in the retrieved context instead of relying only on its pre-trained knowledge.<br><br>"+
+"<b>Relevant Context Used:</b><br>"+
+retrieved.map(r=>"• "+r.chunk).join("<br>");
+
+done(6);
+
+document.getElementById("bar").style.width="100%";
+
+}
+
+</script>
+
+</body>
+</html>
