@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Live Simulator</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111a33;
+      --panel2:#0f1730;
+      --text:#e8ecff;
+      --muted:#aab3d6;
+      --accent:#7c5cff;
+      --accent2:#23c4ff;
+      --good:#3ee7a5;
+      --warn:#ffcd5c;
+      --danger:#ff6b8b;
+      --border:rgba(255,255,255,.10);
+      --shadow:0 20px 60px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(124,92,255,.25), transparent 30%),
+        radial-gradient(circle at top right, rgba(35,196,255,.18), transparent 25%),
+        linear-gradient(180deg, #08101f, #0b1020 35%, #090d18);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{max-width:1400px;margin:0 auto;padding:28px}
+    .hero{
+      display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    .brand,.stats,.info{
+      background:rgba(17,26,51,.72);
+      backdrop-filter:blur(12px);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+    }
+    .brand{flex:1.5;padding:22px}
+    .brand h1{margin:0 0 10px;font-size:2rem;letter-spacing:-.03em}
+    .brand p{margin:0;color:var(--muted);line-height:1.5}
+    .pillrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .pill{
+      padding:8px 12px;border-radius:999px;
+      background:rgba(124,92,255,.14);
+      border:1px solid rgba(124,92,255,.25);
+      color:#dcd5ff;font-size:.9rem;
+    }
+    .stats{
+      flex:.9;min-width:280px;padding:18px;display:grid;gap:12px
+    }
+    .stat{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--border);
+      border-radius:14px;padding:14px 16px;
+    }
+    .stat .label{color:var(--muted);font-size:.82rem}
+    .stat .value{font-size:1.4rem;font-weight:700;margin-top:4px}
+    .grid{
+      display:grid;grid-template-columns:1.1fr .9fr;gap:18px;
+    }
+    .panel{
+      background:rgba(17,26,51,.72);
+      backdrop-filter:blur(12px);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+      overflow:hidden;
+    }
+    .panel h2{
+      margin:0;padding:16px 18px;border-bottom:1px solid var(--border);
+      font-size:1rem;letter-spacing:.02em;color:#f2f4ff
+    }
+    .content{padding:18px}
+    textarea, input, select, button{
+      font:inherit;
+    }
+    textarea{
+      width:100%;min-height:132px;resize:vertical;
+      background:var(--panel2);color:var(--text);
+      border:1px solid var(--border);border-radius:16px;
+      padding:14px 15px;outline:none;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    textarea:focus,input:focus,select:focus{border-color:rgba(124,92,255,.6)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px}
+    .field{
+      background:var(--panel2);border:1px solid var(--border);
+      border-radius:14px;padding:12px
+    }
+    .field label{display:block;color:var(--muted);font-size:.82rem;margin-bottom:8px}
+    .field input,.field select{
+      width:100%;background:transparent;color:var(--text);
+      border:none;outline:none
+    }
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+    button{
+      border:none;border-radius:14px;padding:12px 16px;cursor:pointer;
+      color:white;font-weight:700;letter-spacing:.01em;
+      background:linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow:0 12px 30px rgba(124,92,255,.25);
+    }
+    button.secondary{
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--border);
+      box-shadow:none;
+    }
+    .progress{
+      margin-top:14px;height:12px;border-radius:999px;overflow:hidden;
+      background:rgba(255,255,255,.06);border:1px solid var(--border)
+    }
+    .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--good),var(--accent2));transition:width .35s ease}
+    .steps{
+      display:grid;gap:12px;margin-top:12px
+    }
+    .step{
+      background:rgba(255,255,255,.04);border:1px solid var(--border);
+      border-radius:14px;padding:14px
+    }
+    .stephead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
+    .stephead strong{font-size:.95rem}
+    .tag{
+      padding:6px 10px;border-radius:999px;font-size:.78rem;
+      background:rgba(35,196,255,.13);border:1px solid rgba(35,196,255,.25);color:#c8f1ff
+    }
+    .log{
+      max-height:330px;overflow:auto;padding-right:4px;display:grid;gap:10px
+    }
+    .logitem{
+      background:rgba(255,255,255,.04);border:1px solid var(--border);
+      border-radius:14px;padding:12px
+    }
+    .small{color:var(--muted);font-size:.85rem;line-height:1.5}
+    .chunks{
+      display:grid;gap:10px;max-height:380px;overflow:auto;padding-right:4px
+    }
+    .chunk{
+      background:rgba(255,255,255,.04);border:1px solid var(--border);
+      border-radius:16px;padding:12px
+    }
+    .chunk h4{margin:0 0 6px;font-size:.95rem}
+    .kv{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .kv span{
+      font-size:.78rem;color:#dfe5ff;background:rgba(124,92,255,.12);
+      border:1px solid rgba(124,92,255,.18);padding:5px 8px;border-radius:999px
+    }
+    .answer{
+      margin-top:16px;background:linear-gradient(180deg, rgba(62,231,165,.10), rgba(255,255,255,.03));
+      border:1px solid rgba(62,231,165,.25);border-radius:18px;padding:16px
+    }
+    .answer pre{
+      white-space:pre-wrap;margin:0;color:#edf7ff;line-height:1.6
+    }
+    .legend{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px
+    }
+    .legend .box{
+      background:rgba(255,255,255,.04);border:1px solid var(--border);
+      border-radius:14px;padding:12px
+    }
+    .box b{display:block;margin-bottom:4px}
+    .footer{
+      margin-top:18px;color:var(--muted);font-size:.85rem;text-align:center
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+      .legend{grid-template-columns:1fr}
+      .row,.row3{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="brand">
+        <h1>RAG Live Simulator</h1>
+        <p>
+          A browser-based visual simulator for chunking, embeddings, vector search, retrieval, and answer generation.
+          Built to show the full Retrieval-Augmented Generation flow in a clean, interactive UI.
+        </p>
+        <div class="pillrow">
+          <div class="pill">Chunking</div>
+          <div class="pill">Embeddings</div>
+          <div class="pill">Vector DB</div>
+          <div class="pill">Semantic Search</div>
+          <div class="pill">LLM Context</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Knowledge Chunks</div>
+          <div class="value" id="statChunks">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Top Retrieved</div>
+          <div class="value" id="statTop">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Similarity Score</div>
+          <div class="value" id="statScore">0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>RAG Input</h2>
+        <div class="content">
+          <textarea id="kb" placeholder="Paste your knowledge base here...">Retrieval-Augmented Generation combines retrieval and text generation.
+Documents are split into chunks so relevant passages can be found efficiently.
+Embeddings represent meaning in numerical form.
+Vector databases store embeddings and support similarity search.
+The user query is embedded and matched against stored chunks.
+The LLM uses retrieved context to generate the final answer.
+Hybrid search and reranking can improve production RAG systems.</textarea>
+
+          <div class="row">
+            <div class="field">
+              <label>Chunk size (approx. words)</label>
+              <input id="chunkSize" type="number" value="18" min="6" max="80" />
+            </div>
+            <div class="field">
+              <label>Top K retrieval</label>
+              <input id="topK" type="number" value="3" min="1" max="10" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Similarity mode</label>
+              <select id="mode">
+                <option value="cosine">Cosine-like semantic match</option>
+                <option value="dot">Dot-product style</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>LLM style</label>
+              <select id="style">
+                <option value="concise">Concise</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="detailed">Detailed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label>User query</label>
+            <input id="query" type="text" value="How does RAG use embeddings and retrieval?" />
+          </div>
+
+          <div class="actions">
+            <button onclick="runRAG()">Run RAG Simulation</button>
+            <button class="secondary" onclick="loadExample()">Load Example</button>
+            <button class="secondary" onclick="resetUI()">Reset</button>
+          </div>
+
+          <div class="progress"><div class="bar" id="bar"></div></div>
+
+          <div class="legend">
+            <div class="box">
+              <b>Step 1-2</b>
+              Chunk the knowledge base and store embeddings in the vector DB.
+            </div>
+            <div class="box">
+              <b>Step 3-4</b>
+              Embed the query and retrieve the most similar chunks.
+            </div>
+            <div class="box">
+              <b>Step 5-6</b>
+              Pass context to the LLM and generate the answer.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Simulation Output</h2>
+        <div class="content">
+          <div class="steps">
+            <div class="step">
+              <div class="stephead"><strong>Pipeline Log</strong><span class="tag">Live</span></div>
+              <div class="log" id="log"></div>
+            </div>
+            <div class="step">
+              <div class="stephead"><strong>Chunk Store</strong><span class="tag">Vector DB</span></div>
+              <div class="chunks" id="chunks"></div>
+            </div>
+            <div class="answer">
+              <div class="stephead"><strong>Generated Answer</strong><span class="tag">LLM</span></div>
+              <pre id="answer">Run the simulation to see the final response.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Built as a single-file static simulator for GitHub Pages or any HTML host.</div>
+  </div>
+
+  <script>
+    const kbEl = document.getElementById('kb');
+    const queryEl = document.getElementById('query');
+    const chunkSizeEl = document.getElementById('chunkSize');
+    const topKEl = document.getElementById('topK');
+    const modeEl = document.getElementById('mode');
+    const styleEl = document.getElementById('style');
+    const logEl = document.getElementById('log');
+    const chunksEl = document.getElementById('chunks');
+    const answerEl = document.getElementById('answer');
+    const barEl = document.getElementById('bar');
+    const statChunks = document.getElementById('statChunks');
+    const statTop = document.getElementById('statTop');
+    const statScore = document.getElementById('statScore');
+
+    function tokenize(text){
+      return text.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+    }
+    function chunkText(text, size){
+      const words = text.trim().split(/\s+/);
+      const chunks = [];
+      for(let i=0;i<words.length;i+=size){
+        chunks.push(words.slice(i,i+size).join(' '));
+      }
+      return chunks.filter(Boolean);
+    }
+    function embed(text){
+      const vec = new Array(8).fill(0);
+      const words = tokenize(text);
+      words.forEach(w=>{
+        let h = 0;
+        for(let i=0;i<w.length;i++) h = (h*31 + w.charCodeAt(i)) >>> 0;
+        vec[h % 8] += 1 + (w.length % 3) * 0.2;
+      });
+      const norm = Math.sqrt(vec.reduce((a,b)=>a+b*b,0)) || 1;
+      return vec.map(v=>v/norm);
+    }
+    function similarity(a,b,mode){
+      let dot = 0, na = 0, nb = 0;
+      for(let i=0;i<a.length;i++){
+        dot += a[i]*b[i];
+        na += a[i]*a[i];
+        nb += b[i]*b[i];
+      }
+      if(mode === 'dot') return dot;
+      return dot / (Math.sqrt(na)*Math.sqrt(nb) || 1);
+    }
+    function pseudoLLM(query, retrieved, style){
+      const intro = {
+        concise: "Here is the short answer:",
+        balanced: "Here’s a clear explanation:",
+        detailed: "Here’s a more detailed explanation:"
+      }[style];
+      const bullets = retrieved.map((r,i)=>`• ${r.text.trim()}`).join('\n');
+      return `${intro}
+
+RAG works by turning documents into embeddings, retrieving the most relevant chunks for the query, and then giving that context to the LLM.
+
+Relevant context:
+${bullets || '• No relevant chunks found.'}
+
+In simple terms, the model answers using retrieved information instead of relying only on its internal memory.`;
+    }
+    function addLog(title, text, tag){
+      const el = document.createElement('div');
+      el.className = 'logitem';
+      el.innerHTML = `<div class="stephead"><strong>${title}</strong><span class="tag">${tag}</span></div><div class="small">${text}</div>`;
+      logEl.appendChild(el);
+    }
+    function renderChunks(items){
+      chunksEl.innerHTML = '';
+      items.forEach((c,i)=>{
+        const el = document.createElement('div');
+        el.className = 'chunk';
+        el.innerHTML = `
+          <h4>Chunk ${i+1}</h4>
+          <div class="small">${c.text}</div>
+          <div class="kv">
+            <span>Embedding ready</span>
+            <span>Score: ${c.score.toFixed(3)}</span>
+          </div>
+        `;
+        chunksEl.appendChild(el);
+      });
+    }
+    function setBar(p){ barEl.style.width = p + '%'; }
+
+    function runRAG(){
+      logEl.innerHTML = '';
+      chunksEl.innerHTML = '';
+      answerEl.textContent = 'Running simulation...';
+      const kb = kbEl.value.trim();
+      const q = queryEl.value.trim();
+      const size = Math.max(6, parseInt(chunkSizeEl.value || 18, 10));
+      const topK = Math.max(1, parseInt(topKEl.value || 3, 10));
+      const mode = modeEl.value;
+      const style = styleEl.value;
+
+      setBar(5);
+      const chunks = chunkText(kb, size);
+      statChunks.textContent = chunks.length;
+      addLog('Step 1: Chunking', `Knowledge base split into ${chunks.length} chunks using chunk size ~${size} words.`, 'Indexing');
+      setBar(20);
+
+      const chunkVecs = chunks.map(t => embed(t));
+      addLog('Step 2: Embeddings + Vector DB', `Each chunk is converted into an embedding vector and stored in the simulated vector database.`, 'Storage');
+      setBar(40);
+
+      const qVec = embed(q);
+      addLog('Step 3: Query Embedding', `User query is converted into an embedding vector for semantic comparison.`, 'Query');
+      setBar(55);
+
+      let scored = chunks.map((text, idx) => ({
+        text,
+        score: similarity(qVec, chunkVecs[idx], mode),
+        idx
+      })).sort((a,b)=>b.score-a.score).slice(0, topK);
+
+      statTop.textContent = scored.length;
+      statScore.textContent = (scored[0]?.score || 0).toFixed(3);
+      addLog('Step 4: Retrieval', `Retrieved the top ${scored.length} most semantically similar chunks from the vector DB.`, 'Search');
+      setBar(72);
+
+      renderChunks(scored);
+      addLog('Step 5: Context Assembly', `The user query and retrieved chunks are packaged as context for the LLM.`, 'Prompt');
+      setBar(86);
+
+      const ans = pseudoLLM(q, scored, style);
+      answerEl.textContent = ans;
+      addLog('Step 6: Generation', `The LLM generates a final answer grounded in retrieved context.`, 'Answer');
+      setBar(100);
+    }
+
+    function loadExample(){
+      kbEl.value = `RAG stands for Retrieval-Augmented Generation.
+It helps large language models answer questions using external information.
+Text is split into smaller chunks so the system can search more precisely.
+Each chunk is transformed into a vector embedding.
+The user query is also embedded into the same vector space.
+A vector database retrieves the most semantically similar chunks.
+The LLM then uses those chunks as context to produce the final response.
+In production, teams may use hybrid search, reranking, and metadata filters.`;
+      queryEl.value = 'How does RAG retrieve relevant context before generating an answer?';
+      chunkSizeEl.value = 16;
+      topKEl.value = 3;
+      modeEl.value = 'cosine';
+      styleEl.value = 'balanced';
+      runRAG();
+    }
+
+    function resetUI(){
+      logEl.innerHTML = '';
+      chunksEl.innerHTML = '';
+      answerEl.textContent = 'Run the simulation to see the final response.';
+      barEl.style.width = '0%';
+      statChunks.textContent = '0';
+      statTop.textContent = '0';
+      statScore.textContent = '0.00';
+    }
+
+    runRAG();
+  </script>
+</body>
+</html>
