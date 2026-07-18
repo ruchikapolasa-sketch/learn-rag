@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Answer Simulator</title>
+  <style>
+    :root{
+      --bg:#070b16;
+      --card:#10182d;
+      --card2:#0d1428;
+      --line:rgba(255,255,255,.09);
+      --text:#eef2ff;
+      --muted:#a8b2d6;
+      --accent:#7c5cff;
+      --accent2:#2bd3ff;
+      --good:#36e3a1;
+      --shadow:0 22px 60px rgba(0,0,0,.42);
+      --r:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(124,92,255,.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(43,211,255,.16), transparent 24%),
+        linear-gradient(180deg,#050815,#070b16 38%,#050814);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{max-width:1460px;margin:0 auto;padding:24px}
+    .top{
+      display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-bottom:16px
+    }
+    .hero,.stats,.panel{
+      background:rgba(16,24,45,.78);
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(14px);
+      border-radius:var(--r);
+    }
+    .hero{padding:22px}
+    .hero h1{margin:0 0 10px;font-size:2rem;letter-spacing:-.03em}
+    .hero p{margin:0;color:var(--muted);line-height:1.55}
+    .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .pill{
+      padding:8px 12px;border-radius:999px;
+      background:rgba(124,92,255,.12);
+      border:1px solid rgba(124,92,255,.23);
+      color:#ddd7ff;font-size:.9rem
+    }
+    .stats{padding:16px;display:grid;gap:12px}
+    .stat{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      border-radius:14px;padding:14px 16px
+    }
+    .label{color:var(--muted);font-size:.82rem}
+    .value{font-size:1.35rem;font-weight:800;margin-top:3px}
+    .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+    .panel h2{
+      margin:0;padding:16px 18px;border-bottom:1px solid var(--line);
+      font-size:1rem
+    }
+    .content{padding:18px}
+    .field{margin-bottom:12px}
+    .field label{display:block;color:var(--muted);font-size:.83rem;margin-bottom:8px}
+    textarea,input,select,button{
+      width:100%;font:inherit
+    }
+    textarea,input,select{
+      background:var(--card2);color:var(--text);
+      border:1px solid var(--line);border-radius:14px;
+      padding:13px 14px;outline:none
+    }
+    textarea{min-height:165px;resize:vertical;line-height:1.5}
+    textarea:focus,input:focus,select:focus{border-color:rgba(124,92,255,.6)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+    button{
+      width:auto;border:none;border-radius:14px;padding:12px 16px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff;font-weight:800;cursor:pointer;
+      box-shadow:0 14px 30px rgba(124,92,255,.24)
+    }
+    button.secondary{
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--line);
+      box-shadow:none
+    }
+    .progress{
+      margin-top:14px;height:12px;border-radius:999px;overflow:hidden;
+      background:rgba(255,255,255,.06);border:1px solid var(--line)
+    }
+    .bar{
+      height:100%;width:0%;
+      background:linear-gradient(90deg,var(--good),var(--accent2));
+      transition:width .35s ease
+    }
+    .mini{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px
+    }
+    .mini .box{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      border-radius:14px;padding:12px
+    }
+    .box b{display:block;margin-bottom:4px}
+    .small{color:var(--muted);font-size:.85rem;line-height:1.5}
+    .outgrid{display:grid;gap:12px}
+    .card{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      border-radius:16px;padding:14px
+    }
+    .cardhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
+    .tag{
+      font-size:.76rem;padding:6px 10px;border-radius:999px;
+      background:rgba(43,211,255,.12);
+      border:1px solid rgba(43,211,255,.2);
+      color:#c9f3ff
+    }
+    .log,.chunks{
+      max-height:260px;overflow:auto;display:grid;gap:10px;padding-right:4px
+    }
+    .logitem,.chunk{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      border-radius:14px;padding:12px
+    }
+    .answer{
+      background:linear-gradient(180deg, rgba(54,227,161,.10), rgba(255,255,255,.03));
+      border:1px solid rgba(54,227,161,.24);
+      border-radius:16px;padding:14px
+    }
+    pre{
+      margin:0;white-space:pre-wrap;line-height:1.6;color:#eef6ff
+    }
+    .score{
+      display:flex;gap:8px;flex-wrap:wrap;margin-top:8px
+    }
+    .score span{
+      font-size:.76rem;color:#dfe5ff;background:rgba(124,92,255,.12);
+      border:1px solid rgba(124,92,255,.18);padding:5px 8px;border-radius:999px
+    }
+    .footer{margin-top:16px;text-align:center;color:var(--muted);font-size:.85rem}
+    @media (max-width: 980px){
+      .top,.grid,.row,.mini{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="hero">
+        <h1>RAG Answer Simulator</h1>
+        <p>
+          Paste your knowledge base, ask a question, and the page will simulate chunking,
+          embeddings, vector retrieval, and final answer generation in one flow.
+        </p>
+        <div class="pills">
+          <div class="pill">Chunking</div>
+          <div class="pill">Embeddings</div>
+          <div class="pill">Vector DB</div>
+          <div class="pill">Similarity Search</div>
+          <div class="pill">LLM Answer</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Chunks</div>
+          <div class="value" id="statChunks">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Retrieved</div>
+          <div class="value" id="statTop">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Best Score</div>
+          <div class="value" id="statScore">0.000</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Input</h2>
+        <div class="content">
+          <div class="field">
+            <label>Knowledge base</label>
+            <textarea id="kb">Retrieval-Augmented Generation combines retrieval and generation.
+The knowledge base is split into chunks so the system can search it efficiently.
+Each chunk is converted into a vector embedding and stored in a vector database.
+When a question is asked, the query is also embedded.
+The system retrieves the most semantically similar chunks.
+Those chunks are passed as context to the LLM.
+The LLM then generates the final answer using the retrieved context.</textarea>
+          </div>
+
+          <div class="field">
+            <label>Question</label>
+            <input id="query" value="How does RAG answer my question?" />
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Chunk size (words)</label>
+              <input id="chunkSize" type="number" value="18" min="6" max="80" />
+            </div>
+            <div class="field">
+              <label>Top K results</label>
+              <input id="topK" type="number" value="3" min="1" max="10" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Answer style</label>
+              <select id="style">
+                <option value="concise">Concise</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="detailed">Detailed</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Similarity mode</label>
+              <select id="mode">
+                <option value="cosine">Cosine-like</option>
+                <option value="dot">Dot product</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button onclick="simulateRAG()">Answer question</button>
+            <button class="secondary" onclick="fillSample()">Load sample</button>
+            <button class="secondary" onclick="clearAll()">Clear</button>
+          </div>
+
+          <div class="progress"><div class="bar" id="bar"></div></div>
+
+          <div class="mini">
+            <div class="box"><b>Step 1-2</b><div class="small">Chunk the knowledge base and store embeddings in the vector DB.</div></div>
+            <div class="box"><b>Step 3-4</b><div class="small">Embed the question and retrieve the most similar chunks.</div></div>
+            <div class="box"><b>Step 5-6</b><div class="small">Pass context to the LLM and generate the answer.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Output</h2>
+        <div class="content outgrid">
+          <div class="card">
+            <div class="cardhead"><strong>Pipeline log</strong><span class="tag">Live</span></div>
+            <div class="log" id="log"></div>
+          </div>
+
+          <div class="card">
+            <div class="cardhead"><strong>Retrieved chunks</strong><span class="tag">Vector DB</span></div>
+            <div class="chunks" id="chunks"></div>
+          </div>
+
+          <div class="answer">
+            <div class="cardhead"><strong>Final answer</strong><span class="tag">LLM</span></div>
+            <pre id="answer">Enter a knowledge base and question, then click “Answer question”.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Single-file static RAG simulator for GitHub Pages.</div>
+  </div>
+
+  <script>
+    const kbEl = document.getElementById('kb');
+    const queryEl = document.getElementById('query');
+    const chunkSizeEl = document.getElementById('chunkSize');
+    const topKEl = document.getElementById('topK');
+    const styleEl = document.getElementById('style');
+    const modeEl = document.getElementById('mode');
+    const logEl = document.getElementById('log');
+    const chunksEl = document.getElementById('chunks');
+    const answerEl = document.getElementById('answer');
+    const barEl = document.getElementById('bar');
+    const statChunks = document.getElementById('statChunks');
+    const statTop = document.getElementById('statTop');
+    const statScore = document.getElementById('statScore');
+
+    function tokenize(t){
+      return t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+    }
+    function chunkText(text, size){
+      const words = text.trim().split(/\s+/);
+      const out = [];
+      for(let i=0;i<words.length;i+=size) out.push(words.slice(i,i+size).join(' '));
+      return out.filter(Boolean);
+    }
+    function embed(text){
+      const v = new Array(12).fill(0);
+      tokenize(text).forEach(w=>{
+        let h = 0;
+        for(let i=0;i<w.length;i++) h = (h*31 + w.charCodeAt(i)) >>> 0;
+        v[h % v.length] += 1 + (w.length % 4) * 0.15;
+      });
+      const n = Math.sqrt(v.reduce((a,b)=>a+b*b,0)) || 1;
+      return v.map(x=>x/n);
+    }
+    function sim(a,b,mode){
+      let dot = 0, na = 0, nb = 0;
+      for(let i=0;i<a.length;i++){
+        dot += a[i]*b[i];
+        na += a[i]*a[i];
+        nb += b[i]*b[i];
+      }
+      if(mode === 'dot') return dot;
+      return dot / (Math.sqrt(na)*Math.sqrt(nb) || 1);
+    }
+    function addLog(title, text, tag){
+      const div = document.createElement('div');
+      div.className = 'logitem';
+      div.innerHTML = `<div class="cardhead"><strong>${title}</strong><span class="tag">${tag}</span></div><div class="small">${text}</div>`;
+      logEl.appendChild(div);
+    }
+    function renderChunks(arr){
+      chunksEl.innerHTML = '';
+      arr.forEach((x, i)=>{
+        const div = document.createElement('div');
+        div.className = 'chunk';
+        div.innerHTML = `<div class="cardhead"><strong>Chunk ${i+1}</strong><span class="tag">Score ${x.score.toFixed(3)}</span></div><div class="small">${x.text}</div><div class="score"><span>Embedding ready</span><span>Retrieved</span></div>`;
+        chunksEl.appendChild(div);
+      });
+    }
+    function buildAnswer(query, retrieved, style){
+      const intro = {
+        concise: "Short answer:",
+        balanced: "Answer:",
+        detailed: "Detailed answer:"
+      }[style];
+
+      if(!retrieved.length){
+        return `${intro}\n\nI could not find any strongly relevant chunks in the knowledge base. Try a clearer question or add more relevant text to the knowledge base.`;
+      }
+
+      const context = retrieved.map((r,i)=>`${i+1}. ${r.text}`).join('\n');
+      return `${intro}
+
+Based on the retrieved context, the question is answered by first converting the knowledge base into chunk embeddings, then embedding the user query, and finally finding the most similar chunks. Those chunks are passed to the LLM so it can generate a grounded response.
+
+Retrieved context:
+${context}
+
+Final response:
+The system uses semantic retrieval to find the most relevant information, then gives that information to the LLM so the model can answer using the knowledge base instead of only its internal memory.`;
+    }
+    function setBar(n){ barEl.style.width = n + '%'; }
+
+    function simulateRAG(){
+      logEl.innerHTML = '';
+      chunksEl.innerHTML = '';
+      answerEl.textContent = 'Working...';
+      setBar(5);
+
+      const kb = kbEl.value.trim();
+      const query = queryEl.value.trim();
+      const size = Math.max(6, parseInt(chunkSizeEl.value || 18, 10));
+      const topK = Math.max(1, parseInt(topKEl.value || 3, 10));
+      const mode = modeEl.value;
+      const style = styleEl.value;
+
+      const chunks = chunkText(kb, size);
+      statChunks.textContent = chunks.length;
+      addLog('Step 1: Chunking', `Knowledge base split into ${chunks.length} chunks using ~${size} words per chunk.`, 'Indexing');
+      setBar(20);
+
+      const chunkVecs = chunks.map(c => embed(c));
+      addLog('Step 2: Vector DB', `Chunks are converted into embeddings and stored in the simulated vector database.`, 'Storage');
+      setBar(40);
+
+      const qVec = embed(query);
+      addLog('Step 3: Query embedding', `The user question is converted into an embedding.`, 'Query');
+      setBar(55);
+
+      const scored = chunks.map((text, idx) => ({
+        text,
+        score: sim(qVec, chunkVecs[idx], mode),
+        idx
+      })).sort((a,b)=>b.score-a.score).slice(0, topK);
+
+      statTop.textContent = scored.length;
+      statScore.textContent = (scored[0]?.score || 0).toFixed(3);
+      addLog('Step 4: Retrieval', `Retrieved the ${scored.length} most semantically similar chunks.`, 'Search');
+      renderChunks(scored);
+      setBar(75);
+
+      addLog('Step 5: Context', `The user question plus retrieved chunks are prepared as context for the LLM.`, 'Prompt');
+      setBar(88);
+
+      const ans = buildAnswer(query, scored, style);
+      answerEl.textContent = ans;
+      addLog('Step 6: Generation', `The LLM generates the final answer using the retrieved context.`, 'Answer');
+      setBar(100);
+    }
+
+    function fillSample(){
+      kbEl.value = `RAG stands for Retrieval-Augmented Generation.
+It breaks a knowledge base into chunks and converts those chunks into embeddings.
+The embeddings are stored in a vector database for semantic search.
+A user query is also embedded into the same vector space.
+The nearest chunks are retrieved and passed to the LLM as context.
+The LLM uses that context to generate a grounded answer.
+Production systems may also use hybrid search, reranking, and filters.`;
+      queryEl.value = 'How does RAG use the knowledge base to answer questions?';
+      chunkSizeEl.value = 16;
+      topKEl.value = 3;
+      styleEl.value = 'balanced';
+      modeEl.value = 'cosine';
+      simulateRAG();
+    }
+
+    function clearAll(){
+      logEl.innerHTML = '';
+      chunksEl.innerHTML = '';
+      answerEl.textContent = 'Enter a knowledge base and question, then click “Answer question”.';
+      setBar(0);
+      statChunks.textContent = '0';
+      statTop.textContent = '0';
+      statScore.textContent = '0.000';
+    }
+
+    fillSample();
+  </script>
+</body>
+</html>
