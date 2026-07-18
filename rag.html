@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG Simulator</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Inter,Arial,sans-serif;
+}
+
+body{
+background:#f4f7fb;
+padding:40px;
+color:#222;
+}
+
+h1{
+text-align:center;
+margin-bottom:10px;
+}
+
+.subtitle{
+text-align:center;
+color:#666;
+margin-bottom:40px;
+}
+
+.pipeline{
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:20px;
+}
+
+.step{
+
+width:180px;
+min-height:150px;
+background:white;
+border-radius:15px;
+padding:20px;
+box-shadow:0 10px 25px rgba(0,0,0,.08);
+transition:.4s;
+opacity:.35;
+transform:scale(.95);
+}
+
+.step.active{
+opacity:1;
+transform:scale(1.05);
+border:3px solid #4f46e5;
+}
+
+.step.done{
+opacity:1;
+background:#e9fff1;
+}
+
+.step h2{
+font-size:18px;
+margin-bottom:10px;
+}
+
+.arrow{
+font-size:28px;
+color:#bbb;
+}
+
+.visual{
+margin-top:15px;
+font-size:14px;
+line-height:1.7;
+color:#444;
+}
+
+.controls{
+margin-top:50px;
+text-align:center;
+}
+
+button{
+padding:12px 25px;
+font-size:16px;
+margin:10px;
+border:none;
+border-radius:10px;
+background:#4f46e5;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#4338ca;
+}
+
+.explanation{
+
+margin-top:40px;
+padding:25px;
+background:white;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,.08);
+font-size:18px;
+line-height:1.8;
+min-height:120px;
+}
+
+.highlight{
+font-weight:bold;
+color:#4f46e5;
+}
+
+.queryBox{
+margin-top:20px;
+text-align:center;
+}
+
+input{
+padding:12px;
+width:400px;
+max-width:90%;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:16px;
+}
+
+.finalAnswer{
+margin-top:20px;
+padding:18px;
+background:#eef8ff;
+border-left:6px solid #4f46e5;
+display:none;
+}
+</style>
+
+</head>
+<body>
+
+<h1>Retrieval Augmented Generation (RAG)</h1>
+
+<p class="subtitle">
+High-Level Interactive Simulator
+</p>
+
+<div class="queryBox">
+<input id="query"
+placeholder="Example: How do transformers work?"
+value="How do transformers work?">
+</div>
+
+<br><br>
+
+<div class="pipeline">
+
+<div class="step" id="s1">
+<h2>📄 Knowledge Base</h2>
+
+<div class="visual">
+PDFs<br>
+Articles<br>
+Web Pages<br>
+Documents
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s2">
+
+<h2>✂ Chunking</h2>
+
+<div class="visual">
+Document 1<br>
+⬇<br>
+Chunk 1<br>
+Chunk 2<br>
+Chunk 3
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s3">
+
+<h2>🔢 Embeddings</h2>
+
+<div class="visual">
+
+Chunk A → [0.21...]<br>
+Chunk B → [0.87...]<br>
+Chunk C → [0.54...]
+
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s4">
+
+<h2>🗄 Vector DB</h2>
+
+<div class="visual">
+
+Stores vectors<br>
+
+Searchable by similarity
+
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s5">
+
+<h2>💬 User Query</h2>
+
+<div class="visual">
+
+Convert query<br>
+
+into embedding
+
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s6">
+
+<h2>🔍 Retrieval</h2>
+
+<div class="visual">
+
+Find Top 3<br>
+
+Similar Chunks
+
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s7">
+
+<h2>🤖 LLM</h2>
+
+<div class="visual">
+
+Question<br>
+
++
+
+Retrieved Chunks
+
+</div>
+
+</div>
+
+<div class="arrow">➜</div>
+
+<div class="step" id="s8">
+
+<h2>✅ Final Answer</h2>
+
+<div class="visual">
+
+Grounded Response
+
+</div>
+
+</div>
+
+</div>
+
+<div class="controls">
+
+<button onclick="nextStep()">
+Next Step
+</button>
+
+<button onclick="resetAll()">
+Reset
+</button>
+
+</div>
+
+<div class="explanation" id="text">
+
+Press <span class="highlight">Next Step</span> to simulate the RAG pipeline.
+
+</div>
+
+<div class="finalAnswer" id="answer">
+
+<b>LLM Output</b>
+
+<br><br>
+
+Using the retrieved chunks, the LLM generates a new answer for the user.
+
+Notice that the answer is <b>NOT copied from the Vector Database.</b>
+
+The Vector DB only retrieves relevant chunks.
+
+The <b>LLM</b> reads those chunks and writes the final response.
+
+</div>
+
+<script>
+
+let step=0;
+
+const explanations=[
+
+"📄 Step 1<br><br><b>Knowledge Base</b><br><br>We first collect documents like PDFs, websites, articles, manuals and FAQs.",
+
+"✂ Step 2<br><br>Large documents are broken into <b>smaller chunks</b> so that relevant information can be retrieved more accurately.",
+
+"🔢 Step 3<br><br>Each chunk is converted into a mathematical representation called an <b>Embedding (Vector)</b>.",
+
+"🗄 Step 4<br><br>The chunk text along with its embedding is stored inside a <b>Vector Database</b>.",
+
+"💬 Step 5<br><br>The user's question is also converted into an embedding using the same embedding model.",
+
+"🔍 Step 6<br><br>The Vector Database compares the query embedding against all stored embeddings and retrieves the <b>Top 3 most similar chunks</b>.",
+
+"🤖 Step 7<br><br>The retrieved chunks are combined with the user's question and sent to the <b>LLM</b> as context.",
+
+"✅ Step 8<br><br>The LLM reads the retrieved chunks and generates a new answer. <br><br><b>This is why RAG is called Retrieval + Generation.</b>"
+
+];
+
+function nextStep(){
+
+if(step>0){
+document.getElementById("s"+step).classList.remove("active");
+document.getElementById("s"+step).classList.add("done");
+}
+
+step++;
+
+if(step>8)return;
+
+document.getElementById("s"+step).classList.add("active");
+
+document.getElementById("text").innerHTML=explanations[step-1];
+
+if(step===8){
+
+document.getElementById("answer").style.display="block";
+
+}
+
+}
+
+function resetAll(){
+
+step=0;
+
+document.querySelectorAll(".step").forEach(x=>{
+
+x.classList.remove("done");
+
+x.classList.remove("active");
+
+});
+
+document.getElementById("answer").style.display="none";
+
+document.getElementById("text").innerHTML="Press <span class='highlight'>Next Step</span> to simulate the RAG pipeline.";
+
+}
+
+</script>
+
+</body>
+</html>
